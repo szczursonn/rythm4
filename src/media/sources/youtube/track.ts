@@ -92,37 +92,33 @@ export class YoutubeTrack implements StreamableTrack {
     }
 }
 
+export type YoutubeLazyTrackInfo = {
+    readonly videoId: string;
+    readonly title: string | null;
+    readonly durationMs: number | null;
+};
 export class YoutubeLazyTrack implements Track {
     readonly #source;
-    readonly #videoId;
+    readonly #info;
 
-    public readonly title;
-    public readonly durationMs;
-
-    public constructor(
-        source: YoutubeTrackSource,
-        {
-            videoId,
-            title,
-            durationMs,
-        }: {
-            readonly videoId: string;
-            readonly title: string | null;
-            readonly durationMs: number | null;
-        },
-    ) {
+    public constructor(source: YoutubeTrackSource, info: YoutubeLazyTrackInfo) {
         this.#source = source;
-        this.#videoId = videoId;
+        this.#info = info;
+    }
 
-        this.title = title;
-        this.durationMs = durationMs;
+    public get title() {
+        return this.#info.title;
+    }
+
+    public get durationMs() {
+        return this.#info.durationMs;
     }
 
     public get webPageUrl() {
-        return createYoutubeWatchPageUrl(this.#videoId);
+        return createYoutubeWatchPageUrl(this.#info.videoId);
     }
 
     public resolveToStreamable() {
-        return this.#source.getTrackById(this.#videoId);
+        return this.#source.getTrackById(this.#info.videoId);
     }
 }

@@ -5,16 +5,15 @@ import type { MatchTrackSource, SearchTrackSource, SearchSuggestionsSource } fro
 import { YoutubeIdentityManager } from './identityManager.ts';
 import { isPlayabilityStatusReasonBotCheck } from './detectBotCheck.ts';
 import { YoutubeUrlReader } from './url.ts';
-import { YoutubeLazyTrack, YoutubeTrack } from './track.ts';
+import { YoutubeLazyTrack, YoutubeTrack, type YoutubeLazyTrackInfo } from './track.ts';
 import { YoutubePlaylist } from './playlist.ts';
 
-const navigationEndpointPayloadSchema = z.object({
-    videoId: z.string(),
-});
-
-const MAX_PLAYLIST_CHUNKS = 5;
-
 export class YoutubeTrackSource implements MatchTrackSource, SearchTrackSource, SearchSuggestionsSource {
+    static readonly #NAVIGATION_ENDPOINT_PAYLOAD_SCHEMA = z.object({
+        videoId: z.string(),
+    });
+    static readonly #MAX_PLAYLIST_CHUNKS = 5;
+
     readonly #identityManager: YoutubeIdentityManager;
 
     public constructor({
@@ -91,40 +90,35 @@ export class YoutubeTrackSource implements MatchTrackSource, SearchTrackSource, 
         const identity = await this.#identityManager.getCachedIdentity();
         const result = await identity.runWithBotCheckInvalidation(() => identity.innertube.music.search(term));
 
+        const tracksByVideoId = new Map<string, YoutubeLazyTrack>();
+        const addUniqueTrack = (info: YoutubeLazyTrackInfo | null) => {
+            if (info && !tracksByVideoId.has(info.videoId)) {
+                tracksByVideoId.set(info.videoId, new YoutubeLazyTrack(this, info));
+            }
+        };
+
         for (const node of result.contents ?? []) {
             if (node.is(YTNodes.MusicCardShelf)) {
-                const videoId = navigationEndpointPayloadSchema.safeParse(node.title.endpoint?.payload).data?.videoId;
-                if (!videoId) {
-                    continue;
+                const videoId = YoutubeTrackSource.#NAVIGATION_ENDPOINT_PAYLOAD_SCHEMA.safeParse(
+                    node.title.endpoint?.payload,
+                ).data?.videoId;
+                if (videoId) {
+                    addUniqueTrack({ videoId, title: node.title.toString(), durationMs: null });
                 }
-
-                return new YoutubeLazyTrack(this, {
-                    videoId,
-                    title: node.title.toString(),
-                    durationMs: null,
-                });
-            }
-
-            if (node.is(YTNodes.ItemSection)) {
-                for (const listItemNode of node.contents) {
-                    if (
-                        !listItemNode.is(YTNodes.MusicResponsiveListItem) ||
-                        !listItemNode.id ||
-                        (listItemNode.item_type !== 'song' && listItemNode.item_type !== 'video')
-                    ) {
-                        continue;
+            } else if (node.is(YTNodes.ItemSection)) {
+                for (const itemNode of node.contents) {
+                    if (itemNode.is(YTNodes.MusicResponsiveListItem)) {
+                        addUniqueTrack(YoutubeTrackSource.#readMusicListItemNode(itemNode));
                     }
-
-                    return new YoutubeLazyTrack(this, {
-                        videoId: listItemNode.id,
-                        title: listItemNode.title ?? null,
-                        durationMs: listItemNode.duration?.seconds ? listItemNode.duration.seconds * 1000 : null,
-                    });
+                }
+            } else if (node.is(YTNodes.MusicShelf)) {
+                for (const itemNode of node.contents) {
+                    addUniqueTrack(YoutubeTrackSource.#readMusicListItemNode(itemNode));
                 }
             }
         }
 
-        return null;
+        return [...tracksByVideoId.values()];
     }
 
     public async suggest(query: string) {
@@ -156,7 +150,7 @@ export class YoutubeTrackSource implements MatchTrackSource, SearchTrackSource, 
         const identity = await this.#identityManager.getCachedIdentity();
         const playlistInfos = await identity.runWithBotCheckInvalidation(async () => {
             const infos = [await identity.innertube.getPlaylist(playlistId)];
-            while (infos.length < MAX_PLAYLIST_CHUNKS) {
+            while (infos.length < YoutubeTrackSource.#MAX_PLAYLIST_CHUNKS) {
                 const mostRecentInfo = infos.at(-1)!;
                 if (!mostRecentInfo.has_continuation) {
                     break;
@@ -223,5 +217,17 @@ export class YoutubeTrackSource implements MatchTrackSource, SearchTrackSource, 
             term,
             resolve: () => this.search(term),
         } as const;
+    }
+
+    static #readMusicListItemNode(node: YTNodes.MusicResponsiveListItem): YoutubeLazyTrackInfo | null {
+        if (!node.id || (node.item_type !== 'song' && node.item_type !== 'video')) {
+            return null;
+        }
+
+        return {
+            videoId: node.id,
+            title: node.title ?? null,
+            durationMs: node.duration?.seconds ? node.duration.seconds * 1000 : null,
+        };
     }
 }

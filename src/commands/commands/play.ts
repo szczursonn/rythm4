@@ -83,7 +83,7 @@ export const createPlayCommands = ({
 
                 const match = matchSource.match(ctx.args.query);
                 if (!match || match.type === 'search') {
-                    const [track] = await Promise.all([
+                    const [[track]] = await Promise.all([
                         match ? match.resolve() : searchSource.search(ctx.args.query),
                         ctx.upsertReply({
                             content: formatTextReplyMessage(

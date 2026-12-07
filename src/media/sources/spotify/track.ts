@@ -30,7 +30,7 @@ export class SpotifyTrack implements Track {
     }
 
     public async resolveToStreamable() {
-        const searchedTrack = await this.#searchSource.search(this.#searchQuery);
+        const [searchedTrack] = await this.#searchSource.search(this.#searchQuery);
         if (!searchedTrack) {
             throw new Error('Unable to resolve the track via search');
         }

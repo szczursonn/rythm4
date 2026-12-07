@@ -30,7 +30,7 @@ export type TrackSourceCollectionMatch = {
 export type TrackSourceSearchMatch = {
     readonly type: 'search';
     readonly term: string;
-    resolve(): Promise<Track | null>;
+    resolve(): Promise<readonly Track[]>;
 };
 
 export type TrackSourceMatch = TrackSourceTrackMatch | TrackSourceCollectionMatch | TrackSourceSearchMatch;
@@ -40,7 +40,7 @@ export type MatchTrackSource = {
 };
 
 export type SearchTrackSource = {
-    search(query: string): Promise<Track | null>;
+    search(query: string): Promise<readonly Track[]>;
 };
 
 export type SearchSuggestionsSource = {
