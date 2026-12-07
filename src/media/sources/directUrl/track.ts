@@ -1,5 +1,5 @@
 import stream from 'node:stream';
-import { bufferedHttpChunks } from '../../../utils/bufferedHttpStream.ts';
+import { BufferedHttpStream } from '../../../utils/bufferedHttpStream.ts';
 import type { StreamableTrack } from '../../media.ts';
 
 export class DirectUrlTrack implements StreamableTrack {
@@ -27,9 +27,14 @@ export class DirectUrlTrack implements StreamableTrack {
 
     public createStream() {
         return stream.Readable.from(
-            bufferedHttpChunks({
+            new BufferedHttpStream({
                 fetchRange: (start, end, signal) =>
-                    fetch(this.webPageUrl, { headers: { Range: `bytes=${start}-${end}` }, signal }),
+                    fetch(this.webPageUrl, {
+                        headers: {
+                            Range: `bytes=${start}-${end}`,
+                        },
+                        signal,
+                    }),
             }),
             { objectMode: false },
         );

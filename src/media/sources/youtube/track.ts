@@ -1,6 +1,6 @@
 import stream from 'node:stream';
 import { Constants, type YT } from 'youtubei.js';
-import { bufferedHttpChunks } from '../../../utils/bufferedHttpStream.ts';
+import { BufferedHttpStream } from '../../../utils/bufferedHttpStream.ts';
 import type { StreamableTrack, Track } from '../../media.ts';
 import { createYoutubeWatchPageUrl } from './url.ts';
 import type { YoutubeTrackSource } from './source.ts';
@@ -68,19 +68,22 @@ export class YoutubeTrack implements StreamableTrack {
     // 2. no buffering - keeps connections open for too long and server kills them
     async *#createStreamGenerator() {
         const format = this.#info.chooseFormat({ type: 'audio', quality: 'best' });
+
         const url = new URL(await format.decipher(this.#identity.innertube.session.player));
         if (this.#videoPoToken) {
             url.searchParams.set('pot', this.#videoPoToken);
         }
         url.searchParams.set('cpn', this.#info.cpn);
 
-        const fetchFn = this.#identity.innertube.session.http.fetch_function;
-        yield* bufferedHttpChunks({
+        yield* new BufferedHttpStream({
             contentLength: format.content_length,
             fetchRange: (start, end, signal) => {
                 const urlWithRange = new URL(url);
                 urlWithRange.searchParams.set('range', `${start}-${end}`);
-                return fetchFn(urlWithRange, { headers: Constants.STREAM_HEADERS, signal });
+                return this.#identity.innertube.session.http.fetch_function(urlWithRange, {
+                    headers: Constants.STREAM_HEADERS,
+                    signal,
+                });
             },
         });
     }
