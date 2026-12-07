@@ -52,6 +52,7 @@ export class SessionVoiceConnection extends events.EventEmitter<{
             adapterCreator: voiceChannel.guild.voiceAdapterCreator,
             group: voiceChannel.client.user.id,
             selfDeaf: true,
+            debug: this.#logger.isLevelEnabled('debug'),
         });
         this.#voiceConnection.on('stateChange', this.#handleConnectionStateChange.bind(this));
         this.#voiceConnection.on('error', this.#handleConnectionError.bind(this));
@@ -113,6 +114,7 @@ export class SessionVoiceConnection extends events.EventEmitter<{
                 ) {
                     // when switching channels the connection reconnects by itself
                     // no reconnect after a while = kicked from vc
+                    this.#triggerRejoinTimeout.stop();
                     this.#channelSwitchCheckTimeout.restart();
                 } else if (this.#voiceConnection.rejoinAttempts < MAX_REJOIN_ATTEMPTS) {
                     this.#triggerRejoinTimeout.restart(
