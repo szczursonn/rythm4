@@ -3,10 +3,15 @@ import { ICON_APP_ERROR, ICON_SUCCESS } from './icons.ts';
 import type { HealthCheckFailure } from '../healthCheck/checker.ts';
 import type { Track } from '../media/media.ts';
 
-export const formatTrackTitle = (title: string | null) => escapeMarkdown(title ?? '<unknown>');
+export const formatTrackTitle = (title: string | null) =>
+    escapeMarkdown(title === null || title.length === 0 ? '<unknown>' : title);
+
+const EMOJI_REGEX = /\p{RGI_Emoji}/gv;
 
 export const formatTrackLink = ({ title, webPageUrl }: Pick<Track, 'title' | 'webPageUrl'>) =>
-    webPageUrl ? `[${formatTrackTitle(title)}](${webPageUrl})` : formatTrackTitle(title);
+    webPageUrl
+        ? `[${formatTrackTitle(title?.replace(EMOJI_REGEX, '_') ?? null)}](${webPageUrl})`
+        : formatTrackTitle(title);
 
 export const formatHHMMSSDuration = (durationMs: number) => {
     const totalSeconds = Math.max(0, Math.round(durationMs / 1000));

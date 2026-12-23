@@ -16,6 +16,29 @@ describe('formatTrackLink', () => {
     it('escapes markdown in the title', () => {
         expect(formatTrackLink({ title: '*bold*', webPageUrl: null })).toBe('\\*bold\\*');
     });
+
+    it.each([
+        ['Song 🔥', 'Song \\_'],
+        ['Song 🔥🔥', 'Song \\_\\_'],
+        ['👨‍👩‍👧', '\\_'],
+        ['🇵🇱', '\\_'],
+        ['👍🏽', '\\_'],
+        ['1️⃣', '\\_'],
+    ])('replaces each emoji in the link with an escaped underscore: %s', (title, expected) => {
+        expect(formatTrackLink({ title, webPageUrl: 'https://example.com' })).toBe(
+            `[${expected}](https://example.com)`,
+        );
+    });
+
+    it('keeps non-emoji symbols in the link', () => {
+        expect(formatTrackLink({ title: 'Track #1 ♪ 日本語', webPageUrl: 'https://example.com' })).toBe(
+            '[Track #1 ♪ 日本語](https://example.com)',
+        );
+    });
+
+    it('keeps emojis when there is no url', () => {
+        expect(formatTrackLink({ title: 'Song 🔥', webPageUrl: null })).toBe('Song 🔥');
+    });
 });
 
 describe('formatHHMMSSDuration', () => {
