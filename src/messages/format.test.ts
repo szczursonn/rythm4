@@ -18,13 +18,12 @@ describe('formatTrackLink', () => {
     });
 
     it.each([
-        ['Song 🔥', 'Song \\_'],
-        ['Song 🔥🔥', 'Song \\_\\_'],
-        ['👨‍👩‍👧', '\\_'],
-        ['🇵🇱', '\\_'],
-        ['👍🏽', '\\_'],
-        ['1️⃣', '\\_'],
-    ])('replaces each emoji in the link with an escaped underscore: %s', (title, expected) => {
+        ['Christmas playlist🎄❤️✨', 'Christmas playlist'],
+        ['Song 🔥 Remix', 'Song Remix'],
+        ['🔥 Song 🔥', 'Song'],
+        ['👨‍👩‍👧🇵🇱👍🏽1️⃣ Song', 'Song'],
+        ['🔥🔥', '<unknown>'],
+    ])('removes emojis from the link: %s', (title, expected) => {
         expect(formatTrackLink({ title, webPageUrl: 'https://example.com' })).toBe(
             `[${expected}](https://example.com)`,
         );

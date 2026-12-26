@@ -7,10 +7,13 @@ export const formatTrackTitle = (title: string | null) =>
     escapeMarkdown(title === null || title.length === 0 ? '<unknown>' : title);
 
 const EMOJI_REGEX = /\p{RGI_Emoji}/gv;
+const WHITESPACE_REGEX = /\s+/g;
+
+const removeEmojis = (text: string) => text.replace(EMOJI_REGEX, '').replace(WHITESPACE_REGEX, ' ').trim();
 
 export const formatTrackLink = ({ title, webPageUrl }: Pick<Track, 'title' | 'webPageUrl'>) =>
     webPageUrl
-        ? `[${formatTrackTitle(title?.replace(EMOJI_REGEX, '_') ?? null)}](${webPageUrl})`
+        ? `[${formatTrackTitle(title === null ? null : removeEmojis(title))}](${webPageUrl})`
         : formatTrackTitle(title);
 
 export const formatHHMMSSDuration = (durationMs: number) => {
